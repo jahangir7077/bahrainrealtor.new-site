@@ -3,12 +3,14 @@ import Container from './ui/Container.astro';
 import LanguageSwitcher from './LanguageSwitcher.astro';
 import { translate } from '../i18n/translate.ts';
 import type { Language } from '../i18n/config.ts';
+import type { BilingualRoute } from '../i18n/routes.ts';
 
 interface Props {
   language: Language;
+  route?: BilingualRoute;
 }
 
-const { language } = Astro.props;
+const { language, route } = Astro.props;
 const home = language === 'ar' ? '/ar/' : '/';
 const anchor = (id: string) => `${home}#${id}`;
 ---
@@ -19,7 +21,7 @@ const anchor = (id: string) => `${home}#${id}`;
       <div class="site-footer__brand">
         <a href={home} class="site-footer__wordmark">Jahangir Realtor Bahrain</a>
         <p>{translate(language, 'home.introduction')}</p>
-        <LanguageSwitcher language={language} />
+        <LanguageSwitcher language={language} route={route} />
       </div>
       <nav aria-label={translate(language, 'navigation.propertyTypes')}>
         <h2>{translate(language, 'navigation.buyRent')}</h2>

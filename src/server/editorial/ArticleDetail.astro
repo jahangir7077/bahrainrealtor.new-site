@@ -3,6 +3,7 @@ import ArticleTemplate from '../../components/templates/ArticleTemplate.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getPublicationEligibility } from '../../i18n/publication.ts';
 import type { Language } from '../../i18n/config.ts';
+import type { BilingualRoute } from '../../i18n/routes.ts';
 import type { ArticleRecord } from '../../types/content.ts';
 import { articleSchema, breadcrumbSchema, safeJsonLd } from '../../utils/seo/structured-data.ts';
 import { contentMetadata } from '../../utils/seo/content-metadata.ts';
@@ -20,7 +21,7 @@ const publication = article?.publication[language];
 const eligible = Boolean(publication && getPublicationEligibility(publication, language).indexingEligible);
 const alternateLanguage = language === 'ar' ? 'en' : 'ar';
 let equivalent: ArticleRecord | null = null;
-if (eligible && article) {
+if (article && publication) {
   try {
     const candidate = await getPublishedArticle(alternateLanguage, article.slug);
     if (candidate?.id === article.id) equivalent = candidate;
@@ -31,7 +32,16 @@ if (eligible && article) {
 const equivalentPublication = equivalent?.publication[alternateLanguage];
 const englishPublication = language === 'en' ? publication : equivalentPublication;
 const arabicPublication = language === 'ar' ? publication : equivalentPublication;
-const alternates = englishPublication && arabicPublication
+const languageRoute: BilingualRoute | undefined = article && englishPublication && arabicPublication
+  ? {
+      id: article.id,
+      languages: {
+        en: { path: englishPublication.routePath, routeExists: true, publication: englishPublication },
+        ar: { path: arabicPublication.routePath, routeExists: true, publication: arabicPublication },
+      },
+    }
+  : undefined;
+const alternates = eligible && englishPublication && arabicPublication
   ? hreflangForEquivalentPages([
       { language: 'en', publication: englishPublication },
       { language: 'ar', publication: arabicPublication },
@@ -78,6 +88,7 @@ const breadcrumbs = article
   enableCanonical={eligible}
   showOpenGraph
   alternates={alternates}
+  languageRoute={languageRoute}
 >
   {schema && <script type="application/ld+json" set:html={safeJsonLd(schema)} />}
   {breadcrumbs && <script type="application/ld+json" set:html={safeJsonLd(breadcrumbs)} />}

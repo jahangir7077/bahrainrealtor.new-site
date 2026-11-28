@@ -8,6 +8,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import { directionFor } from '../utils/site';
 import type { HreflangLink } from '../utils/seo/hreflang.ts';
 import type { Language } from '../types/site';
+import type { BilingualRoute } from '../i18n/routes.ts';
 
 interface Props {
   title: string;
@@ -18,6 +19,7 @@ interface Props {
   enableCanonical?: boolean;
   showOpenGraph?: boolean;
   alternates?: readonly HreflangLink[];
+  languageRoute?: BilingualRoute;
 }
 
 const {
@@ -29,6 +31,7 @@ const {
   enableCanonical = false,
   showOpenGraph = false,
   alternates = [],
+  languageRoute,
 } = Astro.props;
 
 const siteLocale = (value: Language) => localeConfig[value].language;
@@ -52,11 +55,11 @@ const siteLocale = (value: Language) => localeConfig[value].language;
   </head>
   <body>
     <a class="skip-link" href="#main-content">{translate(language, 'accessibility.skipToContent')}</a>
-    {showChrome && <SiteHeader language={language} />}
+    {showChrome && <SiteHeader language={language} route={languageRoute} />}
     <main id="main-content">
       <slot />
     </main>
-    {showChrome && <SiteFooter language={language} />}
+    {showChrome && <SiteFooter language={language} route={languageRoute} />}
   </body>
 </html>
 

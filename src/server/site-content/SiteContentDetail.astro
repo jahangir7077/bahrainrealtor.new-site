@@ -6,6 +6,7 @@ import type { Language } from '../../i18n/config.ts';
 import { getPublishedSiteContent, type PublishedSiteContent } from './repository.ts';
 import { getPublicationEligibility } from '../../i18n/publication.ts';
 import type { PublicationVersion } from '../../i18n/publication.ts';
+import type { BilingualRoute } from '../../i18n/routes.ts';
 import { contentMetadata } from '../../utils/seo/content-metadata.ts';
 import { breadcrumbSchema, safeJsonLd } from '../../utils/seo/structured-data.ts';
 import { hreflangForEquivalentPages, type HreflangLink } from '../../utils/seo/hreflang.ts';
@@ -71,20 +72,30 @@ const breadcrumbs = content ? breadcrumbSchema([
 ]) : null;
 const equivalentPath = content ? `${arabic ? '' : '/ar'}${content.routePath}` : '';
 let alternates: HreflangLink[] = [];
-if (eligible && equivalentPath) {
+let languageRoute: BilingualRoute | undefined;
+if (content && publication && equivalentPath) {
   try {
     const equivalent = await getPublishedSiteContent(arabic ? 'en' : 'ar', content!.routePath);
-    if (equivalent) {
+    if (equivalent?.id === content.id) {
       const englishPublication = arabic
         ? sitePublication('en', equivalent.revisionId)
         : publication!;
       const arabicPublication = arabic
         ? publication!
         : sitePublication('ar', equivalent.revisionId);
-      alternates = hreflangForEquivalentPages([
-        { language: 'en', publication: englishPublication },
-        { language: 'ar', publication: arabicPublication },
-      ]);
+      languageRoute = {
+        id: content.id,
+        languages: {
+          en: { path: englishPublication.routePath, routeExists: true, publication: englishPublication },
+          ar: { path: arabicPublication.routePath, routeExists: true, publication: arabicPublication },
+        },
+      };
+      if (eligible) {
+        alternates = hreflangForEquivalentPages([
+          { language: 'en', publication: englishPublication },
+          { language: 'ar', publication: arabicPublication },
+        ]);
+      }
     }
   } catch {
     alternates = [];
@@ -102,6 +113,7 @@ const links = related.filter((item) => item.routePath !== content?.routePath &&
   enableCanonical={eligible}
   showOpenGraph
   alternates={alternates}
+  languageRoute={languageRoute}
 >
   {schema && <script type="application/ld+json" set:html={safeJsonLd(schema)} />}
   {breadcrumbs && <script type="application/ld+json" set:html={safeJsonLd(breadcrumbs)} />}

@@ -4,12 +4,14 @@ import Button from './ui/Button.astro';
 import LanguageSwitcher from './LanguageSwitcher.astro';
 import { translate } from '../i18n/translate.ts';
 import type { Language } from '../i18n/config.ts';
+import type { BilingualRoute } from '../i18n/routes.ts';
 
 interface Props {
   language: Language;
+  route?: BilingualRoute;
 }
 
-const { language } = Astro.props;
+const { language, route } = Astro.props;
 const home = language === 'ar' ? '/ar/' : '/';
 const sectionHref = (id: string) => `${home}#${id}`;
 const prefix = language === 'ar' ? '/ar' : '';
@@ -49,7 +51,7 @@ const navItems = [
     </nav>
 
     <div class="site-header__actions">
-      <LanguageSwitcher language={language} />
+      <LanguageSwitcher language={language} route={route} />
       <div class="site-header__contact"><Button variant="contact" size="small" href={sectionHref('contact')}>
         {translate(language, 'navigation.contactAdvisor')}
       </Button></div>

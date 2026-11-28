@@ -72,7 +72,7 @@ const editorialRows = [
 const siteContentRows = [
   ...['en', 'ar'].flatMap((locale) => [
     {
-      id: locale === 'en' ? 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' : 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+      id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
       kind: 'landing',
       slug: 'buy-property',
       route_path: '/buy-property/',
@@ -86,7 +86,7 @@ const siteContentRows = [
       seo_description: locale === 'en' ? 'Reviewed buying guide.' : 'دليل شراء تمت مراجعته.',
     },
     {
-      id: locale === 'en' ? '14141414-1414-4414-8414-141414141414' : '15151515-1515-4515-8515-151515151515',
+      id: '14141414-1414-4414-8414-141414141414',
       kind: 'area',
       slug: 'buy-property-amwaj-island',
       route_path: '/buy-property/amwaj-island/',
@@ -110,6 +110,7 @@ let base;
 let missingBase;
 let backendError = false;
 let invalidPrice = false;
+let hideArabicTranslations = false;
 let requests = [];
 let mediaRecords = [];
 
@@ -170,6 +171,8 @@ before(async () => {
           return match && String(item[match[1]]).toLowerCase().includes(match[2].toLowerCase());
         })) return false;
       }
+      if (hideArabicTranslations && item.locale === 'ar' &&
+          (url.pathname.endsWith('/published_site_content') || url.pathname.endsWith('/published_editorial'))) return false;
       return true;
     });
     if (invalidPrice) result = result.map((item) => ({ ...item, price_bhd: 99999999999.999 }));
@@ -341,6 +344,8 @@ test('mapped area and landing pages render only published bilingual CMS content 
   const english = await draftSafe.text();
   assert.match(english, /Property for sale in Amwaj Island/);
   assert.match(english, /<meta name="robots" content="noindex, nofollow"/);
+  assert.match(english, /<a[^>]*href="\/ar\/buy-property\/amwaj-island\/"[^>]*>العربية<\/a>/);
+  assert.doesNotMatch(english, /<link rel="alternate" hreflang=/);
   assert.match(english, /"@type":"WebPage"/);
   assert.match(english, /href="\/buy-property\/"/);
   const enabled = await fetch(`${indexingBase}${path}`);
@@ -355,6 +360,8 @@ test('mapped area and landing pages render only published bilingual CMS content 
   const arabic = await fetch(`${indexingBase}/ar${path}`);
   assert.equal(arabic.status, 200);
   assert.match(await arabic.text(), /عقارات للبيع في جزيرة أمواج/);
+  const noindexArabic = await read(`/ar${path}`);
+  assert.match(noindexArabic.html, /<a[^>]*href="\/buy-property\/amwaj-island\/"[^>]*>English<\/a>/);
   assert.equal((await fetch(`${base}/buy-property/not-approved/`)).status, 404);
   assert.equal((await fetch(`${indexingBase}/rent-property/`)).status, 404);
 });
@@ -392,6 +399,8 @@ test('bilingual guide routes use published CMS content, metadata, schema, and sa
   assert.equal(draftSafe.response.status, 200);
   assert.match(draftSafe.html, /<meta name="robots" content="noindex, nofollow"/);
   assert.match(draftSafe.html, /A reviewed summary/);
+  assert.match(draftSafe.html, /<a[^>]*href="\/ar\/guides\/amwaj-property-investment-guide\/"[^>]*>العربية<\/a>/);
+  assert.doesNotMatch(draftSafe.html, /<link rel="alternate" hreflang=/);
   assert.doesNotMatch(draftSafe.html, /Development template preview/);
   const enabled = await fetch(`${indexingBase}${path}`);
   assert.equal(enabled.status, 200);
@@ -408,6 +417,8 @@ test('bilingual guide routes use published CMS content, metadata, schema, and sa
   const arabicHtml = await arabic.text();
   assert.match(arabicHtml, /الاستثمار في عقارات أمواج/);
   assert.match(arabicHtml, /href="https:\/\/bahrainrealtor\.com\/guides\/amwaj-property-investment-guide\/"/);
+  const noindexArabic = await read(`/ar${path}`);
+  assert.match(noindexArabic.html, /<a[^>]*href="\/guides\/amwaj-property-investment-guide\/"[^>]*>English<\/a>/);
   for (const host of [base, indexingBase]) {
     const unavailable = await fetch(`${host}/guides/unpublished-guide/`);
     assert.equal(unavailable.status, 404);
@@ -415,6 +426,30 @@ test('bilingual guide routes use published CMS content, metadata, schema, and sa
     assert.match(unavailableHtml, /<title>Article unavailable<\/title>/);
     assert.match(unavailableHtml, /name="description" content="This article is currently unavailable\."/);
     assert.match(unavailableHtml, /name="robots" content="noindex, nofollow"/);
+  }
+});
+
+test('language switching does not expose missing or mismatched published translations', async () => {
+  const content = siteContentRows.find((row) => row.locale === 'ar' && row.route_path === '/buy-property/amwaj-island/');
+  const article = editorialRows.find((row) => row.locale === 'ar' && row.kind === 'article');
+  const savedContentId = content.id;
+  const savedArticleId = article.id;
+  try {
+    content.id = '15151515-1515-4515-8515-151515151515';
+    article.id = '77777777-7777-4777-8777-777777777777';
+    const page = await read('/buy-property/amwaj-island/');
+    assert.doesNotMatch(page.html, /<a[^>]*href="\/ar\/buy-property\/amwaj-island\/"[^>]*>العربية<\/a>/);
+    const guide = await read('/guides/amwaj-property-investment-guide/');
+    assert.doesNotMatch(guide.html, /<a[^>]*href="\/ar\/guides\/amwaj-property-investment-guide\/"[^>]*>العربية<\/a>/);
+    hideArabicTranslations = true;
+    const missingPage = await read('/buy-property/amwaj-island/');
+    assert.doesNotMatch(missingPage.html, /<a[^>]*href="\/ar\/buy-property\/amwaj-island\/"[^>]*>العربية<\/a>/);
+    const missingGuide = await read('/guides/amwaj-property-investment-guide/');
+    assert.doesNotMatch(missingGuide.html, /<a[^>]*href="\/ar\/guides\/amwaj-property-investment-guide\/"[^>]*>العربية<\/a>/);
+  } finally {
+    content.id = savedContentId;
+    article.id = savedArticleId;
+    hideArabicTranslations = false;
   }
 });
 

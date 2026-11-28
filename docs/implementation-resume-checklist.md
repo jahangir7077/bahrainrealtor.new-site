@@ -94,6 +94,12 @@ DNS, external account, and publication safeguards are unchanged.
     About, Hot Deals and Contact remain homepage section links because no
     dedicated approved URL is in the current route/keyword map. Do not invent
     those routes; request an owner-approved mapping before creating them.
+    2026-11-28: the header and footer language switches now connect matching
+    published site-content and guide revisions in both directions even when
+    indexing is disabled. Missing, mismatched or unavailable translations
+    remain disabled; Arabic review and indexing/hreflang gates are unchanged.
+    Other routes, including the homepage preview, still need a separately
+    verified equivalent before their language switches can be enabled.
 13. [~] Automatic SEO/tracking — CMS-published content drives metadata,
     eligible alternates and sitemap paths. GA4, conversion events, Search
     Console, Bing and IndexNow remain unconfigured; prerequisites and
