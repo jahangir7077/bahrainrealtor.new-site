@@ -22,6 +22,10 @@ test('mutations require exact origin and a simple form; form fields must be uniq
   });
   assert.equal(validMutation(req('https://admin.example'), 'https://admin.example'), true);
   assert.equal(validMutation(req('https://evil.example'), 'https://admin.example'), false);
+  assert.equal(validMutation(req('null'), 'https://admin.example'), false);
+  assert.equal(validMutation(new Request('https://admin.example', {
+    method: 'POST', headers: { origin: 'https://admin.example', 'sec-fetch-site': 'cross-site', 'content-type': 'application/x-www-form-urlencoded' },
+  }), 'https://admin.example'), false);
   assert.equal(validMutation(req('https://admin.example', 'application/json'), 'https://admin.example'), false);
   assert.equal(validMutation(new Request('https://admin.example', { method: 'POST' }), 'https://admin.example'), false);
   assert.equal(one(await readForm(req('https://admin.example')), 'code', 6), null);
@@ -153,6 +157,10 @@ test('mocked SSR login, TOTP enrollment and verification enforce session and CSR
     return response;
   };
   assert.equal((await request('/admin/')).headers.get('location'), '/admin/login');
+  const loginPage = await request('/admin/login');
+  assert.equal(loginPage.status, 200);
+  assert.equal(loginPage.headers.get('referrer-policy'), 'same-origin');
+  assert.equal((await request('/admin/login', { email: 'admin@example.test', password: 'password' }, 'null')).status, 403);
   assert.equal((await request('/admin/login', { email: 'admin@example.test', password: 'password' }, 'http://evil.test')).status, 403);
   assert.equal((await request('/admin/login', { email: 'admin@example.test', password: 'password' })).headers.get('location'), '/admin/mfa');
   assert.ok(cookies.size);
@@ -161,6 +169,7 @@ test('mocked SSR login, TOTP enrollment and verification enforce session and CSR
   assert.equal((await request('/admin/enquiries/')).headers.get('location'), '/admin/mfa');
   const enrollment = await request('/admin/mfa', { action: 'enroll' });
   assert.equal(enrollment.status, 200);
+  assert.equal(enrollment.headers.get('referrer-policy'), 'same-origin');
   assert.match(await enrollment.text(), /TESTSECRET/);
   const verified = await request('/admin/mfa', { action: 'verify', factor: factorId, code: '123456' });
   assert.equal(verified.headers.get('location'), '/admin/');
@@ -170,6 +179,7 @@ test('mocked SSR login, TOTP enrollment and verification enforce session and CSR
   const enquiries = await request('/admin/enquiries/');
   const enquiryHtml = await enquiries.text();
   assert.equal(enquiries.status, 200);
+  assert.equal(enquiries.headers.get('referrer-policy'), 'same-origin');
   assert.match(enquiryHtml, /Test Enquirer/);
   assert.match(enquiryHtml, /Please contact me\./);
   assert.match(enquiryHtml, /Notification delivery/);
